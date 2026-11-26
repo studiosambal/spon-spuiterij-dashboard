@@ -262,6 +262,10 @@ button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .inklap[open]{display:flex;flex-direction:column;gap:12px}
 .kort{border:0;border-top:2px solid var(--fg);border-radius:0;background:none;padding:14px 0 0}
 .kort h2{margin-bottom:10px}
+.toelichting[open]{gap:36px}
+.toelichting>summary{border-top:2px solid var(--fg);padding-top:16px}
+.toelichting>summary h2{font-size:1.3rem}
+.toelichting .kort{border-top:1px solid var(--line)}
 ol.besluit,ul.punt{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
 a{color:var(--primary)}
 code{font-size:.88em;background:var(--hair);padding:1px 5px;border-radius:4px}
@@ -271,20 +275,11 @@ code{font-size:.88em;background:var(--hair);padding:1px 5px;border-radius:4px}
 <div class="wrap">
 
 <header>
-  <h1>Eén order, meerdere dingen tegelijk</h1>
-  <p class="lead">Werkdocument voor de meeting met Vincent. Eén status kan niet zeggen dat een order betaald én beschadigd is. Daarom werken we zoals Shopify: een paar losse statussen, meldingen ernaast, en alles wat de spuiter, SpuitwerkOnline en de klant zien volgt daaruit.</p>
+  <h1>Orderstatus spuiterportaal</h1>
+  <p class="lead">Speel een order na. Kies hoe hij binnenkomt en klik op wat er gebeurt: je ziet meteen wat de spuiter, SpuitwerkOnline en de klant zien, en welke mail er weggaat. Het model en de bouwopdracht staan onder Toelichting.</p>
 </header>
 
-<section class="kort card">
-  <h2>In het kort</h2>
-  <ol class="besluit">
-    <li>Een order heeft een paar losse statussen met elk precies één waarde. De belangrijkste zijn <b>uitvoering</b> en <b>betaling</b>; daarnaast meerwerk, uitbetaling en waar nodig bezorging of vaste delen.</li>
-    <li><b>Meldingen</b> staan ernaast. Er kunnen er meerdere tegelijk zijn, en elke melding houdt iets tegen tot hij is opgelost.</li>
-    <li>Alles wat bij de controle afwijkt, is één soort melding: <b>meerwerk</b>, met een eigen akkoord van de klant. Het kan alleen tijdens de controle worden gemeld, en de controle wordt pas afgerond als het is besloten. Daarna gaat één factuur, met het meerwerk erin.</li>
-    <li>Wat de spuiter, SpuitwerkOnline en de klant zien, volgt hieruit. Niemand stelt het met de hand in.</li>
-    <li>Elk bericht hangt aan een echte gebeurtenis en gaat maar één keer.</li>
-  </ol>
-</section>
+
 
 
 
@@ -315,6 +310,23 @@ code{font-size:.88em;background:var(--hair);padding:1px 5px;border-radius:4px}
     </div>
     <div class="paneel berichten"><div class="kop">Berichten <span class="muted">· nieuwste bovenaan</span></div><ul class="log" id="p-mail"></ul></div>
   </div>
+
+</section>
+
+<details class="inklap toelichting" id="toelichting">
+<summary><h2>Toelichting</h2><span class="klein muted">voor de developers: het model, alle situaties en wat er gebouwd moet worden</span></summary>
+<section class="kort card">
+  <h2>In het kort</h2>
+  <ol class="besluit">
+    <li>Een order heeft een paar losse statussen met elk precies één waarde. De belangrijkste zijn <b>uitvoering</b> en <b>betaling</b>; daarnaast meerwerk, uitbetaling en waar nodig bezorging of vaste delen.</li>
+    <li><b>Meldingen</b> staan ernaast. Er kunnen er meerdere tegelijk zijn, en elke melding houdt iets tegen tot hij is opgelost.</li>
+    <li>Alles wat bij de controle afwijkt, is één soort melding: <b>meerwerk</b>, met een eigen akkoord van de klant. Het kan alleen tijdens de controle worden gemeld, en de controle wordt pas afgerond als het is besloten. Daarna gaat één factuur, met het meerwerk erin.</li>
+    <li>Wat de spuiter, SpuitwerkOnline en de klant zien, volgt hieruit. Niemand stelt het met de hand in.</li>
+    <li>Elk bericht hangt aan een echte gebeurtenis en gaat maar één keer.</li>
+  </ol>
+</section>
+
+<section>
   <details class="inklap" id="alle"><summary><h3>Alle situaties op een rij</h3><span class="klein muted">wat elke partij ziet, per situatie</span></summary>
   <div class="telling" id="telling"></div>
   <div class="legenda">
@@ -403,6 +415,7 @@ code{font-size:.88em;background:var(--hair);padding:1px 5px;border-radius:4px}
     <li><code>aanlevering</code> en <code>ophaalmethode</code> worden één ordergegeven: vervoer.</li>
   </ul>
 </section>
+</details>
 
 
 
@@ -910,6 +923,5 @@ ov.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b
   laad(st,t);document.getElementById('speel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
 document.getElementById('telling').innerHTML=`<b class="tnum">${n}</b> situaties. <b class="tnum">${n-nieuw}</b> zitten al in het dashboard, <b class="tnum">${nieuw}</b> zijn nieuw.`;
 </script>
-
 </body>
 </html>
