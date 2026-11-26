@@ -1,0 +1,915 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Orderstatus spuiterportaal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: één leeskolom van ±760px; tabellen scrollen in hun eigen kader */
+:root{
+  --bg:#f9fcff; --card:#ffffff; --fg:#364053; --muted:#586273; --line:#dfe5ee; --hair:#edf1f6;
+  --primary:#19639a; --primary-50:#eaf4fc;
+  --groen:#15803d; --groen-50:#effbf3; --rood:#b91c1c; --rood-50:#fdf1f1; --oranje:#b45309; --oranje-50:#fff6ea;
+  --font:'Fira Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+:root{color-scheme:light}
+*{box-sizing:border-box}
+::selection{background:color-mix(in srgb,var(--primary) 22%,transparent)}
+html{accent-color:var(--primary);caret-color:var(--primary)}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+a{text-underline-offset:3px}
+.log{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+body{overflow-x:clip;background:var(--bg);color:var(--fg);font:16px/1.55 var(--font);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1{font-size:2rem;line-height:1.15;margin:0 0 10px;text-wrap:balance}
+h2{font-size:1.3rem;margin:0 0 10px;text-wrap:balance}
+h3{font-size:1.05rem;margin:0 0 4px}
+section>h3{margin-top:18px}
+p{margin:0 0 12px} p:last-child{margin-bottom:0}
+.lead{font-size:1.1rem;color:var(--muted)} .lead b{color:var(--fg)}
+.eyebrow{font-size:.8rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+section{min-width:0;display:flex;flex-direction:column;gap:12px}
+section>h2{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.muted{color:var(--muted)} .klein{font-size:.9rem}
+.tnum{font-variant-numeric:tabular-nums}
+.let-op{background:var(--oranje-50);border-radius:10px;padding:12px 16px;font-size:.95rem}
+
+.sporen{margin:0;border-top:1px solid var(--line)}
+.sporen>div{display:grid;grid-template-columns:200px 1fr;gap:4px 20px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sporen dt{font-weight:600}
+.sporen .wie{display:block;font-size:.8rem;font-weight:400;color:var(--muted)}
+.sporen dd{margin:0;font-size:.95rem}
+@media (max-width:620px){.sporen>div{grid-template-columns:1fr}}
+
+/* tabellen */
+.tabel{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:620px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font-size:.78rem;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.nr{color:var(--muted);font-weight:600;width:28px}
+.chip{display:inline-block;font-size:.76rem;font-weight:600;padding:1px 7px;border-radius:4px;white-space:nowrap;line-height:1.5}
+.chip.groen{background:var(--groen-50);color:var(--groen)}.chip.rood{background:var(--rood-50);color:var(--rood)}
+.chip.oranje{background:var(--oranje-50);color:var(--oranje)}.chip.grijs{background:var(--hair);color:var(--muted)}
+.vraag{font-size:.95rem;margin:0}
+.vraag b{color:var(--primary)}
+
+/* speelveld */
+.speel{display:flex;flex-direction:column;gap:14px}
+.speel-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:980px){.speel-grid{grid-template-columns:1fr}}
+.bediening{display:flex;flex-direction:column;gap:14px;min-width:0}
+.uitkomst-kol{position:sticky;top:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+@media (max-width:980px){.uitkomst-kol{position:static}}
+.uitkomst-kol .drie{grid-template-columns:1fr;gap:8px}
+.uitkomst-kol .paneel{padding:12px 14px}
+.uitkomst-kol .paneel .groot{font-size:1rem;margin:1px 0 2px}
+.noot{font-size:.8rem;color:var(--muted);margin-top:6px}
+.log{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;font-size:.85rem}
+.log li{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:baseline}
+.log .tag{font-size:.7rem;font-weight:700;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.log .tag.mail{background:var(--primary-50);color:var(--primary)}
+.log .tag.intern{background:var(--hair);color:var(--muted)}
+.log .tag.nee{background:var(--rood-50);color:var(--rood)}
+.log .bron{grid-column:2;color:var(--muted);font-size:.75rem}
+.log .leeg{color:var(--muted);display:block}
+.speel{gap:0}
+.card.speel{padding:0;border-radius:12px;box-shadow:0 1px 2px rgba(30,45,70,.05),0 6px 20px rgba(30,45,70,.05);overflow:hidden}
+.speel>*{padding-left:24px;padding-right:24px}
+.speel .speel-kop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-top:20px;padding-bottom:16px;border-bottom:1px solid var(--line);background:var(--card)}
+.speel .speel-kop h3{margin:0 0 4px;font-size:1.15rem}
+.speel-bron{margin:0 0 4px;font-size:.85rem;color:var(--primary)}
+.speel-intro{margin:0;font-size:.9rem;color:var(--muted);max-width:70ch}
+.speel .instel{align-items:center;background:var(--bg);border-bottom:1px solid var(--line)}
+.speel .instel .speel-titel{font-size:.85rem;color:var(--muted);margin-right:8px}
+.speel .instel .seg{background:var(--hair)}
+.speel .spel{padding-top:20px}
+.speel .berichten{margin-bottom:24px}
+.speel .instel{padding:14px 24px}
+.speel .instel{flex-direction:column;align-items:stretch;gap:8px}
+.speel .instel .veld{grid-template-columns:72px 1fr}
+.instel-kop{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font-size:.9rem}
+.instel-kop span{font-size:.8rem;color:var(--muted)}
+.speel>.berichten{margin-left:24px;margin-right:24px;padding:14px 16px}
+.speel .tekstknop{white-space:nowrap}
+@media (max-width:560px){.speel>*{padding-left:16px;padding-right:16px}.speel .instel{padding:12px 16px}.speel>.berichten{margin-left:16px;margin-right:16px}.speel .instel .veld{grid-template-columns:1fr;gap:4px}}
+.bord-rij.hoofd{border:1px solid var(--line)!important;background:var(--card)}
+.instel{display:flex;flex-wrap:wrap;gap:10px 28px;padding:12px 0 16px;border-bottom:1px solid var(--line)}
+.instel .veld{grid-template-columns:auto 1fr}
+.spel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;padding-top:16px;align-items:start}
+@media (max-width:820px){.spel{grid-template-columns:1fr}}
+.kolom-kop{display:flex;align-items:baseline;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.kolom-kop h4{margin:0;font-size:1rem}
+.ev-lijst{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.ev-groep h5{margin:0 0 6px;font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.ev-groep .evs{flex-direction:column;align-items:flex-start}
+.ev small{font-weight:400;opacity:.75}
+.bord{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.bord-rij{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:.88rem;align-items:start}
+.bord-rij:last-child{border-bottom:0}
+.bord-naam{color:var(--muted);font-weight:600;font-size:.8rem;padding-top:2px}
+.bord-waarde{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+@media (max-width:560px){.bord-rij{grid-template-columns:76px 1fr}.fr .naam{min-width:80px}}
+.bord-rij.hoofd{background:var(--card);margin:6px -8px 4px;padding:10px 8px;border-radius:8px;border:1px solid var(--line)}
+.waarom{font-size:.8rem;color:var(--muted)}
+.voortgang{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:.78rem;color:var(--muted);align-items:center}
+.voortgang .sep{width:10px;height:1px;background:var(--line)}
+.vinkje{width:11px;height:11px;margin-right:3px;vertical-align:-1px;color:var(--groen)}
+.voortgang .nu{color:var(--primary);font-weight:700}
+.voortgang .gedaan{color:var(--fg)}
+.fr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fr .naam{min-width:110px}
+.fr .tnum{min-width:48px}
+.speel [hidden]{display:none!important}
+.speel .drie{margin-top:16px}
+.speel .berichten{margin-top:10px}
+.grammatica{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.78rem;color:var(--muted);padding:10px 0 14px;align-items:center}
+.blok{display:flex;flex-direction:column;gap:10px;padding:16px 0;border-top:1px solid var(--line)}
+.blok-kop{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.blok-kop h4{margin:0;font-size:1rem}
+.blok-kop .sub{font-size:.8rem;color:var(--muted)}
+.kop-status{margin-left:auto;font-size:.8rem;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+.veld{display:grid;grid-template-columns:80px 1fr;gap:10px;align-items:center}
+.veld-naam{font-size:.85rem;color:var(--muted);font-weight:600}
+@media (max-width:560px){.veld{grid-template-columns:1fr;gap:4px}}
+/* keuze: schakelbalk */
+.seg{display:inline-flex;justify-self:start;width:fit-content;flex-wrap:wrap;gap:2px;padding:3px;background:var(--hair);border-radius:10px;max-width:100%}
+.seg button{font:inherit;font-size:.85rem;border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:8px;cursor:pointer;min-height:34px}
+.seg button:hover:not(:disabled){color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:disabled{cursor:default;opacity:.45}
+.seg button[aria-pressed="true"]:disabled{opacity:1}
+.seg.stappenbalk button[aria-pressed="true"]{background:var(--primary);color:var(--card)}
+.seg.demo{padding:2px;gap:0}.seg.demo span{padding:1px 8px;border-radius:6px}.seg.demo .aan{background:var(--card);color:var(--fg);font-weight:600}
+/* gebeurtenis */
+.ev{font:inherit;font-size:.82rem;font-weight:600;color:var(--primary);background:var(--card);border:1px solid color-mix(in srgb,var(--primary) 45%,transparent);border-radius:6px;padding:5px 11px;cursor:pointer;min-height:32px;display:inline-flex;align-items:center;gap:6px}
+
+.ev:hover:not(:disabled){background:var(--primary-50)}
+.ev:disabled{opacity:1;cursor:not-allowed;color:var(--muted);border-color:var(--line);background:var(--hair)}
+.ev:disabled small{opacity:1;color:var(--rood)}
+.ev.demo{cursor:default;min-height:0;padding:1px 8px 1px 7px}
+.evs{display:flex;flex-wrap:wrap;gap:6px}
+/* status: label */
+.chip{cursor:default}
+/* melding: vinkje */
+.vinken{display:flex;flex-wrap:wrap;gap:6px 16px}
+.vinken button{font:inherit;font-size:.88rem;background:none;border:0;padding:4px 0;color:var(--fg);cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:32px}
+.vinken button::before,.vink.demo{content:"";width:16px;height:16px;border:1.5px solid var(--muted);border-radius:4px;flex:none;display:inline-block;vertical-align:middle}
+.vinken button[aria-pressed="true"]{color:var(--rood);font-weight:600}
+.vinken button[aria-pressed="true"]::before{background:var(--rood);border-color:var(--rood);box-shadow:inset 0 0 0 3px var(--card)}
+.vinken button:disabled{opacity:.45;cursor:default}
+/* regels: factuur, meerwerkpost */
+.regels{display:flex;flex-direction:column;gap:0}
+.regel{display:grid;grid-template-columns:170px 56px 150px 1fr;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair);font-size:.9rem}
+.regel:last-child{border-bottom:0}
+#rij-locatie,#rij-bezorg{grid-template-columns:170px 150px 1fr;border:0;padding:2px 0}
+.regel .tnum{text-align:right}
+.regel .chip{justify-self:start}
+.regel .verloop{grid-column:1/-1;font-size:.75rem;color:var(--muted);margin-top:-2px}
+.regel.vervallen{opacity:.6}
+@media (max-width:700px){.regel,#rij-locatie,#rij-bezorg{grid-template-columns:1fr auto auto}.regel .evs{grid-column:1/-1}.regel .tnum{text-align:left}}
+.leeg-regel{font-size:.85rem;color:var(--muted);padding:4px 0}
+.speel-kop{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.tekstknop{font:inherit;font-size:.85rem;background:none;border:0;color:var(--primary);cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.som{font-size:.9rem;margin-bottom:10px;max-width:560px;display:flex;flex-direction:column;gap:4px}
+.post{display:grid;grid-template-columns:minmax(120px,max-content) 64px auto;justify-content:start;gap:10px;align-items:center}
+.post .chip{justify-self:start}
+.post.totaal{border-top:1px solid var(--hair);padding-top:6px;margin-top:2px;font-weight:500;color:var(--muted)}
+.post .tnum{text-align:right}
+.mw{display:flex;flex-direction:column;gap:8px;margin-bottom:8px;max-width:560px}
+.factuur{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.mwpost .factuur{border-top:1px dashed var(--line);padding-top:8px;margin-top:10px}
+.chip.nieuw{background:var(--primary-50);color:var(--primary)}
+.mwpost{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.mwpost.vervallen{opacity:.7}
+.mw-kop{display:flex;gap:10px;align-items:baseline;font-size:.92rem}
+.stappen{list-style:none;display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px;padding:0;font-size:.78rem}
+.stappen li{padding:2px 8px;border-radius:99px;background:var(--hair);color:var(--muted);font-weight:600}
+.stappen li+li::before{content:"→ ";color:var(--muted);font-weight:400}
+.stappen li.klaar{background:var(--groen-50);color:var(--groen)}
+.stappen li.nu{background:var(--oranje-50);color:var(--oranje)}
+.stappen li.af{background:var(--rood-50);color:var(--rood)}
+.mwpost .knoppen{margin-top:8px}
+.rij-naam .hint .chip{margin-top:4px}
+.groep{display:flex;flex-direction:column;gap:12px;padding-top:14px;border-top:1px solid var(--hair)}
+.acties button{border-style:dashed}
+.acties button:hover{border-style:solid}
+.speel-titel{font-size:.9rem;color:var(--muted)} .speel-titel b{color:var(--fg)}
+.rij{display:grid;grid-template-columns:100px 1fr;gap:10px;align-items:center}
+@media (max-width:560px){.rij{grid-template-columns:1fr;gap:6px}}
+.rij-naam{font-weight:600;font-size:.9rem}
+.rij-naam .hint{display:block;font-weight:400;font-size:.75rem;color:var(--muted)}
+#meldingen button{display:inline-flex;align-items:center;gap:7px}
+#meldingen button::before{content:"";width:14px;height:14px;border:1.5px solid currentColor;border-radius:3px;flex:none}
+#meldingen button[aria-pressed="true"]{background:var(--rood-50);border-color:var(--rood);color:var(--rood)}
+#meldingen button[aria-pressed="true"]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--rood-50)}
+.knoppen{display:flex;flex-wrap:wrap;gap:6px}
+.knoppen button,.actie{font:inherit;font-size:.85rem;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-height:36px}
+.knoppen button:hover:not(:disabled),.actie:hover{border-color:var(--primary)}
+.knoppen button:disabled{opacity:.5;cursor:default}
+.knoppen button[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--card);font-weight:600}
+.actie.hoofd{background:var(--primary);border-color:var(--primary);color:var(--card);font-weight:600}
+.klein-knop{margin-top:8px;font-size:.8rem;min-height:32px;padding:4px 10px}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.balk{display:flex;flex-wrap:wrap;gap:8px}
+.drie{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:760px){.drie{grid-template-columns:1fr}}
+.paneel{border-radius:10px;padding:14px 16px;border:1px solid var(--line);background:var(--bg);min-width:0;font-size:.9rem}
+.paneel .kop{font-size:.78rem;color:var(--muted);font-weight:600}
+.paneel .groot{font-size:1.1rem;font-weight:700;margin:2px 0 4px}
+.lijst{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+.lijst li{margin:3px 0}
+.lijst .bron{color:var(--muted);font-size:.78rem}
+.lijst .nee{color:var(--rood)} .lijst .intern{color:var(--muted)}
+/* overzicht: breekt uit de leeskolom */
+.breed{width:min(1180px,calc(100vw - 32px));margin-left:50%;transform:translateX(-50%)}
+.legenda{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:.85rem;color:var(--muted);align-items:center}
+.fase{font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--primary);margin:22px 0 8px}
+.fase:first-child{margin-top:0}
+.kop-rij,.sit{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr;gap:0}
+.kop-rij{font-size:.78rem;font-weight:600;color:var(--muted);padding:0 0 6px}
+.kop-rij div{padding:0 14px}
+.sit{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;font-size:.9rem}
+.sit>div{padding:12px 14px;border-left:1px solid var(--hair);min-width:0}
+.sit>div:first-child{border-left:0}
+.sit .titel{font-weight:600;font-size:.95rem;margin-bottom:4px}
+.sit .feit{font-size:.78rem;color:var(--muted);margin-top:6px}
+.sit .scherm{font-weight:600;display:block;margin-bottom:3px}
+.sit .mail{display:block;margin-top:6px;font-size:.82rem;color:var(--primary)}
+.sit .mail.geen{color:var(--muted)}
+.sit .lbl{display:none;font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.sit .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.nieuw{background:var(--primary-50);color:var(--primary)}
+@media (max-width:860px){
+  .kop-rij{display:none}
+  .sit{grid-template-columns:1fr}
+  .sit>div{border-left:0;border-top:1px solid var(--hair)}
+  .sit>div:first-child{border-top:0;background:var(--hair);border-radius:10px 10px 0 0}
+  .sit .lbl{display:block}
+}
+.telling{font-size:.95rem}
+.inklap>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.inklap>summary::-webkit-details-marker{display:none}
+.inklap>summary h2,.inklap>summary h3{margin:0;display:inline}
+.inklap>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--primary);border-bottom:2px solid var(--primary);transform:rotate(-45deg);margin-right:4px;transition:transform .2s cubic-bezier(.2,.7,.2,1);align-self:center}
+.inklap[open]>summary::before{transform:rotate(45deg)}
+@media (prefers-reduced-motion:reduce){.inklap>summary::before{transition:none}}
+.inklap[open]{display:flex;flex-direction:column;gap:12px}
+.kort{border:0;border-top:2px solid var(--fg);border-radius:0;background:none;padding:14px 0 0}
+.kort h2{margin-bottom:10px}
+ol.besluit,ul.punt{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+a{color:var(--primary)}
+code{font-size:.88em;background:var(--hair);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Eén order, meerdere dingen tegelijk</h1>
+  <p class="lead">Werkdocument voor de meeting met Vincent. Eén status kan niet zeggen dat een order betaald én beschadigd is. Daarom werken we zoals Shopify: een paar losse statussen, meldingen ernaast, en alles wat de spuiter, SpuitwerkOnline en de klant zien volgt daaruit.</p>
+</header>
+
+<section class="kort card">
+  <h2>In het kort</h2>
+  <ol class="besluit">
+    <li>Een order heeft een paar losse statussen met elk precies één waarde. De belangrijkste zijn <b>uitvoering</b> en <b>betaling</b>; daarnaast meerwerk, uitbetaling en waar nodig bezorging of vaste delen.</li>
+    <li><b>Meldingen</b> staan ernaast. Er kunnen er meerdere tegelijk zijn, en elke melding houdt iets tegen tot hij is opgelost.</li>
+    <li>Alles wat bij de controle afwijkt, is één soort melding: <b>meerwerk</b>, met een eigen akkoord van de klant. Het kan alleen tijdens de controle worden gemeld, en de controle wordt pas afgerond als het is besloten. Daarna gaat één factuur, met het meerwerk erin.</li>
+    <li>Wat de spuiter, SpuitwerkOnline en de klant zien, volgt hieruit. Niemand stelt het met de hand in.</li>
+    <li>Elk bericht hangt aan een echte gebeurtenis en gaat maar één keer.</li>
+  </ol>
+</section>
+
+
+
+
+<section class="breed">
+  <div class="card speel" id="speel">
+    <div class="speel-kop"><div><h3>Zet de order in een stand</h3><p class="speel-bron" id="p-bron" hidden>Begonnen vanuit: <b id="p-titel"></b></p><p class="speel-intro">Kies het soort order en klik op wat er gebeurt. De stand, wat iedereen ziet en welke mail er weggaat, volgen vanzelf. Probeer eens een afwijking te melden tijdens de controle.</p></div><button type="button" class="tekstknop" id="opnieuw">Begin opnieuw</button></div>
+    <div class="instel"><div class="instel-kop"><b>Zo komt de order binnen</b><span>uit de configurator of de offerte, en ligt daarna vast</span></div>
+      <div class="veld"><div class="veld-naam">Soort</div><div class="seg" id="soort" role="group" aria-label="Soort"></div></div>
+      <div class="veld"><div class="veld-naam">Vervoer</div><div class="seg" id="vervoer" role="group" aria-label="Vervoer"></div></div>
+      <div class="veld"><div class="veld-naam">Kleur</div><div class="seg" id="kleurkeuze" role="group" aria-label="Kleur"></div></div>
+    </div>
+    <div class="spel">
+      <div class="kolom">
+        <div class="kolom-kop"><h4>Wat gebeurt er?</h4><button type="button" class="tekstknop" id="stapterug">Stap terug</button></div>
+        <div class="noot">Klik, en kijk hoe de stand van de order verandert. Grijs kan nog niet, de reden staat erbij.</div>
+        <div id="ev" class="ev-lijst"></div>
+      </div>
+      <div class="kolom bord" aria-live="polite">
+        <div class="kolom-kop"><h4>Zo staat de order</h4><span class="noot">volgt vanzelf, niemand zet dit</span></div>
+        <div id="bord"></div>
+      </div>
+    </div>
+    <div class="drie" aria-live="polite">
+      <div class="paneel" id="p-sp"><div class="kop">Spuiter ziet</div><div class="groot"></div><div class="txt"></div></div>
+      <div class="paneel" id="p-so"><div class="kop">SpuitwerkOnline ziet</div><div class="groot"></div><div class="txt"></div></div>
+      <div class="paneel" id="p-kl"><div class="kop">Klant ziet</div><div class="groot"></div><div class="txt"></div></div>
+    </div>
+    <div class="paneel berichten"><div class="kop">Berichten <span class="muted">· nieuwste bovenaan</span></div><ul class="log" id="p-mail"></ul></div>
+  </div>
+  <details class="inklap" id="alle"><summary><h3>Alle situaties op een rij</h3><span class="klein muted">wat elke partij ziet, per situatie</span></summary>
+  <div class="telling" id="telling"></div>
+  <div class="legenda">
+    <span><span class="chip groen">Mag mee</span> spuiter mag het meegeven</span>
+    <span><span class="chip rood">Niet meegeven</span> afgifte staat dicht</span>
+    <span><span class="chip oranje">Productie wacht</span> (dat deel) nog niet doen</span>
+    <span><span class="chip nieuw">Nieuw</span> zit nog niet in het dashboard</span>
+  </div>
+  <div id="overzicht"></div>
+  </details>
+</section>
+
+<section>
+  <h2>Wat er gebouwd moet worden</h2>
+  <p>Dit is het model achter het speelveld, in vijf delen. Hoe het in het statussysteem van Bergfort past, bepaalt Bergfort zelf, al doende. Wat vastligt, is wat er moet bestaan en hoe het zich gedraagt.</p>
+
+  <h3>1. Ordergegevens</h3>
+  <p class="klein muted">Komen binnen met de bestelling en veranderen daarna niet.</p>
+  <div class="tabel"><table>
+    <thead><tr><th>Gegeven</th><th>Waarden</th><th>Bepaalt</th></tr></thead>
+    <tbody>
+      <tr><td><b>Soort</b></td><td>spuitwerk in de werkplaats · montage en transport (demontabele delen) · full service (ook vaste delen, de niet-demontabele delen)</td><td>Welke stappen de uitvoering heeft. Full service heeft drie bezoeken: demonteren en voorbehandelen, de niet-demontabele delen afwerken, de demontabele delen terugplaatsen</td></tr>
+      <tr><td><b>Vervoer</b></td><td>klant brengt en haalt · transport, met de hand geregeld door SpuitwerkOnline</td><td>Alleen bij spuitwerk in de werkplaats. Transport kan los, zonder montage, bijvoorbeeld een kast ophalen en terugbrengen. Bij montage en full service doet de spuiter het vervoer</td></tr>
+      <tr><td><b>Kleur</b></td><td>bekend · klant geeft later door · kleurvoorbeeld</td><td>Of de melding "kleur onbekend" er vanaf het begin op staat</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>2. Statussen</h3>
+  <p class="klein muted">Elk precies één waarde tegelijk.</p>
+  <div class="tabel"><table>
+    <thead><tr><th>Status</th><th>Waarden</th><th>Wie zet hem</th></tr></thead>
+    <tbody>
+      <tr><td><b>Uitvoering</b></td><td>verwacht → ontvangen → gecontroleerd → in productie → gereed → meegegeven<br><span class="muted">Montage en full service: demontage gepland → gedemonteerd → gecontroleerd → in productie → gereed → gemonteerd. De controle is kleur vastleggen, aantallen tellen en foto's maken</span></td><td>De spuiter, alleen vooruit. Een correctie doet kantoor</td></tr>
+      <tr><td><b>Factuur</b> <span class="muted">(per factuur)</span></td><td>openstaand → voldaan<br><span class="muted">Geen deelbetalingen, geen betaaltermijn en geen herinneringen: zonder betaling geen afgifte</span></td><td>Mollie (paid) of de bankupload</td></tr>
+      <tr><td><b>Meerwerk</b> <span class="muted">(per melding)</span></td><td>wacht op klantprijs → wacht op akkoord → akkoord of afgewezen<br><span class="muted">Alleen te melden tijdens de controle, en de controle kan pas worden afgerond als elk meerwerk is besloten. Het bedrag kan hoger, lager of nul zijn: minder delen maakt het lager. Wat na de controle blijkt, is voor rekening van de spuiter</span></td><td>De spuiter geeft zijn prijs door. SpuitwerkOnline zet de klantprijs (ongeveer ×1,25). De klant geeft akkoord via de knop in de mail. Bij akkoord ontstaat er een factuur en gaat de vergoeding van de spuiter mee omhoog</td></tr>
+      <tr><td><b>Uitbetaling spuiter</b></td><td>na afgifte → uitbetaald<br><span class="muted">Per order ligt vast wat de spuiter mag factureren, inclusief zijn meerwerk. Hij kan dat verzameld factureren, bijvoorbeeld per maand</span></td><td>Kantoor</td></tr>
+      <tr><td><b>Niet-demontabele delen</b> <span class="muted">(alleen full service)</span></td><td>voorbehandeld (bezoek 1) → afgewerkt (bezoek 2)</td><td>De spuiter</td></tr>
+    </tbody>
+  </table></div>
+  <p class="klein muted">Een order heeft één factuur. Die gaat pas na de controle, als al het meerwerk is besloten, en het goedgekeurde meerwerk staat erin. Daardoor is een losse meerwerkfactuur of creditnota niet nodig. De betaalstatus van de order wordt berekend: betaald als alle facturen betaald zijn, anders openstaand. Ook bij montage en full service één factuur, zonder aanbetaling, en die moet betaald zijn vóór het terugplaatsen.</p>
+
+  <h3>3. Meldingen</h3>
+  <p class="klein muted">Nul of meer tegelijk. Elke melding legt vast: soort, door wie en wanneer gemeld, door wie en wanneer opgelost.</p>
+  <div class="tabel"><table>
+    <thead><tr><th>Melding</th><th>Houdt tegen</th><th>Opgelost door</th></tr></thead>
+    <tbody>
+      <tr><td>Kleur onbekend</td><td><span class="chip oranje">Controle afronden</span></td><td>Klant geeft de kleur door, of de spuiter legt hem vast na het kleurvoorbeeld</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>4. Regels die worden berekend</h3>
+  <p class="klein muted">Niet opslaan, maar steeds opnieuw uitrekenen uit 1 tot en met 3.</p>
+  <ul class="punt">
+    <li><b>De controle kan worden afgerond</b> als de kleur vastligt en elk meerwerk is besloten. Pas dan gaat de factuur naar de klant.</li>
+    <li><b>Meerwerk</b> kan alleen tijdens de controle worden gemeld. Wat daarna blijkt, is voor rekening van de spuiter.</li>
+    <li><b>Afgifte of montage mag</b> als de uitvoering op gereed staat, alle facturen betaald zijn, er geen melding openstaat die de afgifte tegenhoudt, en bij full service de niet-demontabele delen afgewerkt zijn.</li>
+    <li>Beide regels worden <b>gecontroleerd op het moment van de klik</b>, niet alleen getoond.</li>
+    <li><b>Wat de spuiter, SpuitwerkOnline en de klant zien</b>, volgt uit dezelfde gegevens. Per situatie staat het in het overzicht hierboven.</li>
+  </ul>
+
+  <h3>5. Berichten aan de klant</h3>
+  <p class="klein muted">Elk bericht hangt aan een echte gebeurtenis, gaat maar één keer, en niet opnieuw na een correctie. Vlak voor het versturen controleert het systeem of het nog klopt.</p>
+  <div class="tabel"><table>
+    <thead><tr><th>Gebeurtenis</th><th>Bericht</th></tr></thead>
+    <tbody>
+      <tr><td>Order binnen met kleur later of kleurvoorbeeld</td><td>Geef je kleur door, of stuur je kleurvoorbeeld mee</td></tr>
+      <tr><td>Spuiter bevestigt ontvangst</td><td>Je spullen zijn binnen, na de controle volgt de factuur</td></tr>
+      <tr><td>Spuiter rondt de controle af</td><td>De factuur, te betalen vóór ophalen of montage</td></tr>
+      <tr><td>SpuitwerkOnline zet het voorstel voor meerwerk klaar</td><td>Voorstel met prijs en akkoordknop</td></tr>
+      <tr><td>Klant geeft akkoord of wijst af</td><td>Bevestiging; bij akkoord komt het meerwerk op de factuur</td></tr>
+      <tr><td>Spuiter meldt gereed, nog niet alles betaald</td><td>Je spullen zijn klaar, betaal om op te halen</td></tr>
+      <tr><td>Afgifte komt vrij, ook als de betaling pas na "gereed" binnenkomt</td><td>Haal je spullen op, of: we bezorgen of komen terugplaatsen, kies een dag. Gaat vanzelf, niemand hoeft het te onthouden</td></tr>
+      <tr><td>Factuur betaald</td><td>Betaalbevestiging</td></tr>
+      <tr><td>Meegegeven of gemonteerd</td><td>Bedankt, met verzoek om een review</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Nog niet in deze kern</h3>
+  <p class="klein muted">Annuleren, een klacht na afgifte en een order die naar een andere spuiter moet. Die staan in het overzicht, maar lopen voorlopig met de hand via SpuitwerkOnline. Schade tijdens het vervoer is een zaak tussen SpuitwerkOnline en de vervoerder.</p>
+  <p class="klein muted"><b>Transport wordt nog niet geautomatiseerd.</b> Er is geen vaste vervoerder, dus Robert regelt ophalen en bezorgen met de hand. Het systeem weet alleen wanneer de spuiter ontvangst bevestigt en wanneer hij meegeeft. Daar komen geen statussen en geen automatische afspraken bij; de klant krijgt alleen "we nemen contact op".</p>
+
+  <h3>Wat dit betekent voor het prototype</h3>
+  <ul class="punt">
+    <li><code>productie_gereed</code> en <code>klaar</code> worden één uitvoeringsstatus: gereed. Het verschil was alleen de betaling, en die is nu een eigen status.</li>
+    <li><code>meerwerk_wacht</code> is geen stap meer, maar meerwerk als eigen post met een eigen akkoord en zo nodig een eigen factuur. Schade, aantallen en afwerking vallen daar allemaal onder, zoals in het scherm "Afwijking melden".</li>
+    <li><code>aanlevering</code> en <code>ophaalmethode</code> worden één ordergegeven: vervoer.</li>
+  </ul>
+</section>
+
+
+
+
+
+
+</div>
+
+<script>
+// a: mee | dicht | prod | tbd ; mail null = er gaat niets automatisch
+const R=[
+ ['Voor er een order is'],
+ {t:'Offerte verstuurd, klant heeft nog niet gereageerd',w:'nog geen',b:'nog geen',m:'geen',nieuw:1,
+  sp:['Niets','Er is nog geen order.'],so:['Wacht op akkoord offerte','Hoeft niet na te bellen: de klant klikt in de mail op akkoord.'],
+  kl:['Offerte met akkoordknop','Na de klik ontstaat de order.'],mail:'Offerte met akkoordknop'},
+
+ ['Voor binnenkomst'],
+ {t:'Order geplaatst, spullen nog onderweg',s:{werk:'Verwacht'},w:'verwacht',b:'open',m:'geen',
+  sp:['Binnenkomst verwacht','Met datum, en of de klant brengt of de koerier komt.'],so:['Onderweg naar de spuiter','Bij ophalen: ophaalmoment staat ingepland.'],
+  kl:['Order bevestigd','Waar en wanneer de spullen heen moeten, of wanneer we ze ophalen.'],mail:'Orderbevestiging'},
+ {t:'Transport: SpuitwerkOnline regelt het ophalen bij de klant',s:{werk:'Verwacht',heen:'spon',terug:'spon'},w:'verwacht',b:'nog geen factuur',m:'geen',nieuw:1,
+  sp:['Binnenkomst verwacht','SpuitwerkOnline regelt het transport. Bevestig ontvangst als het binnen is.'],so:['Transport regelen','Met de hand: er is nog geen vaste vervoerder.'],
+  kl:['We halen je spullen op','We nemen contact op om het ophalen te plannen.'],mail:'Orderbevestiging'},
+ {t:'Kleur nog niet bekend, of eerst een kleurstaal',s:{werk:'Ontvangen',kleur:1},w:'verwacht of ontvangen',b:'maakt niet uit',m:'kleur onbekend',a:'prod',
+  sp:['Kleur nog niet bekend','Bij de controle kan hij de productie nog niet starten.'],so:['Kleur opvragen','Bij de klant, of het kleurstaal laten bekijken.'],
+  kl:['Geef je kleur door','Met een knop om de kleur te kiezen.'],mail:'Kleurverzoek'},
+ {t:'Spullen komen niet aan op de verwachte dag',w:'verwacht, datum voorbij',b:'maakt niet uit',m:'geen',nieuw:1,
+  sp:['Binnenkomst verwacht','Met de melding dat de datum voorbij is. Hij hoeft niets te doen.'],so:['Niet aangekomen','Klant of koerier nabellen.'],
+  kl:['Nog niet ontvangen','Herinnering om de spullen te brengen.'],mail:'Herinnering aanleveren'},
+ {t:'Klant annuleert',w:'elke stap',b:'open of betaald',m:'geannuleerd',nieuw:1,
+  sp:['Geannuleerd','Blijft even zichtbaar zodat hij niet zoekt. Al binnen? Dan terug naar de klant.'],so:['Geannuleerd','Geld terug als er al betaald is.'],
+  kl:['Order geannuleerd','En wanneer het geld terugkomt.'],mail:'Annuleringsbevestiging'},
+
+ ['Binnenkomst en controle'],
+ {t:'Spullen binnen, alles klopt',s:{werk:'Ontvangen'},w:'ontvangen',b:'maakt niet uit',m:'geen',
+  sp:['Ontvangen','Volgende stap: controle en foto bij binnenkomst.'],so:['Binnen bij de spuiter',''],
+  kl:['Je spullen zijn binnen','Met de verwachte opleverdatum.'],mail:'Ontvangstbevestiging'},
+ {t:'Controle afgerond, factuur verstuurd',s:{werk:'Gecontroleerd'},w:'gecontroleerd',b:'openstaand',m:'geen',
+  sp:['Gecontroleerd','Kleur vastgelegd, aantallen geteld, foto\'s gemaakt. Volgende stap: productie.'],so:['Factuur verstuurd','Betaling moet binnen zijn vóór afgifte.'],
+  kl:['Gecontroleerd, factuur ontvangen','Met betaallink, te betalen vóór het ophalen.'],mail:'Factuur'},
+ {t:'Meerwerk: specificaties kloppen niet, bijvoorbeeld minder delen',s:{werk:'Ontvangen',meerwerk:1},w:'tijdens de controle',b:'nog geen factuur',m:'meerwerk, wacht op akkoord',
+  sp:['Wacht op akkoord','Gemeld bij de controle. SpuitwerkOnline regelt het met de klant.'],so:['Meerwerk verwerken','Aantal of prijs aanpassen vóórdat de factuur gaat. Geen creditnota nodig.'],
+  kl:['Klopt dit?','"We telden 4 in plaats van 6", met een akkoordknop.'],mail:'Vraag over het meerwerk'},
+ {t:'Meerwerk: huidige afwerking is anders, bijvoorbeeld oude lak',s:{werk:'Ontvangen',meerwerk:1},w:'tijdens de controle',b:'maakt niet uit',m:'meerwerk, wacht op akkoord',a:'prod',
+  sp:['Wacht op akkoord','Dat deel nog niet doen. De rest mag door.'],so:['Meerwerk voorleggen','Prijs en eventueel een nieuwe opleverdatum naar de klant.'],
+  kl:['Extra werk nodig','Uitleg, foto, prijs en een akkoordknop.'],mail:'Meerwerkvoorstel met knop'},
+ {t:'Klant gaat akkoord met het meerwerk',w:'controle',b:'nog geen factuur',m:'meerwerk akkoord',
+  sp:['Controle','Klant akkoord. Je kunt de controle afronden; je vergoeding gaat omhoog.'],so:['Meerwerk akkoord','Komt op de orderfactuur, die na de controle gaat.'],
+  kl:['Akkoord ontvangen','Het meerwerk komt op je factuur.'],mail:'Bevestiging meerwerk'},
+ {t:'Klant wijst het meerwerk af',w:'controle',b:'nog geen factuur',m:'meerwerk afgewezen',
+  sp:['Controle','Klant niet akkoord. Wat er met dat deel gebeurt, hoort hij van SpuitwerkOnline.'],so:['Besluit nemen','Uitvoeren zonder het extra werk, of onbewerkt terug. Daarna kan de controle worden afgerond.'],
+  kl:['Wat er nu gebeurt','Het besluit, en of de prijs verandert.'],mail:'Besluit over meerwerk'},
+ {t:'Meerwerk: overig, bijvoorbeeld schade bij binnenkomst',s:{werk:'Ontvangen',meerwerk:1},w:'tijdens de controle',b:'nog geen factuur',m:'meerwerk, wacht op akkoord',nieuw:1,
+  sp:['Wacht op akkoord','Gemeld bij de controle, met foto.'],so:['Meerwerk verwerken','Met de klant afstemmen wat er gebeurt.'],
+  kl:['Er is iets afwijkends','Met foto van hoe het binnenkwam.'],mail:'Vraag over het meerwerk'},
+ ['Tijdens het werk'],
+ {t:'Spuiter is bezig',s:{werk:'In productie'},w:'in productie',b:'open',m:'geen',
+  sp:['In productie','Met de opleverdatum.'],so:['In productie','Gereed rond de opleverdatum.'],
+  kl:['We zijn aan de slag','Met de verwachte datum.'],mail:null},
+ {t:'Spuiter verschuift de opleverdatum',w:'in productie',b:'maakt niet uit',m:'geen',
+  sp:['In productie','In het logboek: nieuwe opleverdatum doorgegeven.'],so:['Nieuwe datum',''],
+  kl:['Nieuwe verwachte datum',''],mail:'Datumwijziging, één keer per wijziging'},
+ {t:'Opleverdatum voorbij, spuiter heeft niets laten weten',w:'in productie',b:'maakt niet uit',m:'geen',
+  sp:['Gereed verwacht, datum verstreken','Rustig gemeld, zonder verwijt.'],so:['Te laat','Spuiter bellen, klant informeren.'],
+  kl:['Ziet nog de oude datum','Tot SpuitwerkOnline een nieuwe doorgeeft.'],mail:null},
+ {t:'Klant betaalt terwijl het werk loopt',s:{werk:'In productie',betaling:'Betaald'},w:'in productie',b:'betaald',m:'geen',
+  sp:['In productie','In het logboek: klant heeft betaald.'],so:['Betaald',''],
+  kl:['Betaling ontvangen',''],mail:'Betaalbevestiging'},
+ ['Gereed'],
+ {t:'Gereed, klant heeft nog niet betaald',s:{werk:'Gereed'},w:'gereed',b:'open',m:'geen',a:'dicht',
+  sp:['Wacht op klantbetaling','Niet meegeven.'],so:['Betaling najagen',''],
+  kl:['Je spullen zijn klaar','Betaal om op te halen, met betaallink.'],mail:'Betaalverzoek'},
+ {t:'Gereed en betaald, er staat niets open',s:{werk:'Gereed',betaling:'Betaald'},w:'gereed',b:'betaald',m:'geen',a:'mee',
+  sp:['Klaar voor ophalen','Mag mee.'],so:['Klaar voor afgifte','Ophalen of bezorgen plannen.'],
+  kl:['Haal je spullen op','Adres en openingstijden, of de bezorgdag.'],mail:'Ophaalmail'},
+ {t:'Gereed en voldaan, met transport',s:{werk:'Gereed',betaling:'Betaald',heen:'spon',terug:'spon'},w:'gereed',b:'voldaan',m:'geen',a:'mee',nieuw:1,
+  sp:['Klaar, wordt opgehaald','Mag mee met het transport dat SpuitwerkOnline regelt.'],so:['Transport regelen','Met de hand: ophalen bij de spuiter en bezorgen plannen.'],
+  kl:['Je spullen zijn klaar','We nemen contact op om de bezorging te plannen.'],mail:'Klaarbericht'},
+ {t:'Betaling teruggedraaid',w:'gereed',b:'weer open',m:'geen',a:'dicht',nieuw:1,
+  sp:['Wacht op klantbetaling','Terug naar niet meegeven.'],so:['Betaling mislukt','Was het een correctie of een echte storno?'],
+  kl:['Betaling niet gelukt','Probeer het opnieuw.'],mail:'Alleen bij een echte storno, niet bij een correctie'},
+
+ ['Keukens: montage en full service'],
+ {t:'Klant kiest montage en transport, of full service',s:{soort:'montage',werk:'Verwacht'},w:'demontage gepland',b:'open',m:'geen',nieuw:1,
+  sp:['Demontage gepland','Met adres en dag. Hij of zijn monteurs demonteren en nemen de demontabele delen mee.'],so:['Afspraak demontage','Dag afstemmen met klant en spuiter. Kan alleen bij een spuiter met monteurs.'],
+  kl:['Afspraak voor demontage','Met de dag, en wat hij vooraf leeg moet halen.'],mail:'Afspraak demontage'},
+ {t:'Demontage lukt niet: klant niet thuis of keuken niet leeg',w:'demontage gepland',b:'maakt niet uit',m:'afspraak mislukt',nieuw:1,
+  sp:['Demontage gepland','Meldt dat het niet lukte, met de reden.'],so:['Nieuwe afspraak','Opnieuw plannen, eventueel voorrijkosten.'],
+  kl:['We konden niet beginnen','Kies een nieuwe dag.'],mail:'Nieuwe afspraak demontage'},
+ {t:'Gedemonteerd en meegenomen naar de werkplaats',s:{soort:'montage',werk:'Ontvangen'},w:'in werkplaats',b:'maakt niet uit',m:'geen',nieuw:1,
+  sp:['Gedemonteerd, in de werkplaats','Volgende stap: controle en foto.'],so:['In de werkplaats',''],
+  kl:['Je demontabele delen zijn mee','Met de verwachte dag voor de montage.'],mail:'Ontvangstbevestiging'},
+ {t:'Full service: niet-demontabele delen nog af te werken',s:{soort:'full',werk:'In productie'},w:'in productie',b:'maakt niet uit',m:'geen',nieuw:1,
+  sp:['In productie','Plus: niet-demontabele delen afwerken bij de klant, met de dag.'],so:['Afwerken inplannen','Bezoek 2, 1 à 2 weken na de demontage. Apart van de montage, zodat het kan drogen.'],
+  kl:['We komen de niet-demontabele delen afwerken','Met de dag.'],mail:'Afspraak afwerken'},
+ {t:'Demontabele delen gereed, niet-demontabele delen nog niet afgewerkt',s:{soort:'full',werk:'Gereed',betaling:'Betaald'},w:'gereed',b:'betaald',m:'geen',a:'dicht',nieuw:1,
+  sp:['Eerst afwerken','Monteren kan pas als de niet-demontabele delen afgewerkt zijn.'],so:['Afwerken afronden','Daarna de montage plannen.'],
+  kl:['Eerst de niet-demontabele delen','Daarna komen we monteren.'],mail:null},
+ {t:'Klaar en betaald, montage kan',s:{soort:'montage',werk:'Gereed',betaling:'Betaald'},w:'gereed',b:'betaald',m:'geen',a:'mee',nieuw:1,
+  sp:['Klaar voor montage','Plan de montage bij de klant.'],so:['Montage plannen','Dag afstemmen met klant en spuiter.'],
+  kl:['We komen monteren','Kies een dag.'],mail:'Afspraak montage'},
+ {t:'Gemonteerd en opgeleverd',s:{soort:'montage',werk:'Gereed',betaling:'Betaald',meegegeven:1},w:'gemonteerd',b:'betaald',m:'geen',nieuw:1,
+  sp:['Afgerond','Gemonteerd bij de klant. Wacht op jouw uitbetaling.'],so:['Opgeleverd','Spuiter uitbetalen.'],
+  kl:['Je keuken is klaar','Met een verzoek om een review.'],mail:'Bedankmail met review'},
+ {t:'Bij de montage past iets niet of mist er iets',w:'montage',b:'betaald',m:'probleem bij montage',a:'dicht',nieuw:1,
+  sp:['Probleem bij montage','Wat er mis is, met foto. Order blijft open.'],so:['Oplossen','Extra bezoek plannen, of wie de kosten draagt.'],
+  kl:['We komen nog een keer','Met de reden en de nieuwe dag.'],mail:'Nieuwe afspraak montage'},
+ {t:'Extra werk dat pas na de controle blijkt',w:'na de controle',b:'maakt niet uit',m:'geen',nieuw:1,
+  sp:['Niet meer te melden','Meerwerk kan alleen tijdens de controle. Wat daarna blijkt, is voor rekening van de spuiter.'],so:['Niets','SpuitwerkOnline factureert niets meer bij.'],
+  kl:['Merkt er niets van',''],mail:null},
+ {t:'Geen spuiter met monteurs in de buurt',w:'nog niet',b:'maakt niet uit',m:'geen',nieuw:1,
+  sp:['Niets','Alleen spuiters met monteurs krijgen deze orders.'],so:['Niet te plannen','Nu kan alleen Mijdrecht dit, dus grofweg de Randstad.'],
+  kl:['Liefst al in de configurator','Dat montage of full service op zijn adres niet kan.'],mail:null},
+
+ ['Afgifte en daarna'],
+ {t:'Klant haalt op',s:{werk:'Gereed',betaling:'Betaald',meegegeven:1},w:'meegegeven',b:'betaald',m:'geen',
+  sp:['Afgerond','Wacht op jouw uitbetaling.'],so:['Afgegeven','Spuiter uitbetalen.'],
+  kl:['Bedankt','Met een verzoek om een review.'],mail:'Bedankmail met review'},
+ {t:'Meegegeven aan het transport',s:{werk:'Gereed',betaling:'Betaald',heen:'spon',terug:'spon',meegegeven:1},w:'meegegeven',b:'voldaan',m:'geen',nieuw:1,
+  sp:['Afgerond','Meegegeven aan het transport. Wacht op jouw uitbetaling.'],so:['Afgegeven aan transport','Spuiter uitbetalen. Bezorgen regel je met de hand.'],
+  kl:['Je spullen zijn onderweg','We nemen contact op over de bezorging.'],mail:'Opgehaald-bericht'},
+ {t:'Schade tijdens het vervoer',w:'onderweg of bezorgd',b:'betaald',m:'transportschade',nieuw:1,
+  sp:['Afgerond, of weer open als hij moet herstellen','Hoort het van SpuitwerkOnline.'],so:['Transportschade','Wie het betaalt, en herstel bij de spuiter of geld terug.'],
+  kl:['Er is iets misgegaan bij de bezorging','We lossen het op, de volgende stap volgt.'],mail:'Bericht over schade'},
+ {t:'Klant haalt niet op',w:'gereed',b:'betaald',m:'geen',a:'mee',nieuw:1,
+  sp:['Klaar voor ophalen','Met hoeveel dagen het er al staat.'],so:['Niet opgehaald','Klant herinneren, afspraak over opslag.'],
+  kl:['Herinnering',''],mail:'Herinnering ophalen'},
+ {t:'Spuiter is uitbetaald',s:{werk:'Gereed',betaling:'Betaald',meegegeven:1,uitbetaald:1},w:'meegegeven',b:'betaald',m:'geen',
+  sp:['Afgerond','Jouw vergoeding is uitbetaald.'],so:['Order dicht',''],
+  kl:['Niets',''],mail:null},
+ {t:'Klacht na afgifte',w:'meegegeven',b:'betaald',m:'klacht',nieuw:1,
+  sp:['Klacht','Order staat weer open. SpuitwerkOnline neemt contact op.'],so:['Klacht afhandelen','Herstel bij dezelfde spuiter, of geld terug.'],
+  kl:['Melding ontvangen','En wat de volgende stap is.'],mail:'Ontvangst klacht'},
+ {t:'Order moet naar een andere spuiter',w:'elke stap voor gereed',b:'maakt niet uit',m:'verplaatst',nieuw:1,
+  sp:['Verplaatst','De oude spuiter ziet waarom hij weg is. De nieuwe krijgt een gewone nieuwe order.'],so:['Andere spuiter','Spullen overbrengen.'],
+  kl:['Nieuw adres','Waar de spullen nu heen moeten.'],mail:'Nieuw afleveradres'},
+];
+const CHIP={mee:['groen','Mag mee'],dicht:['rood','Niet meegeven'],prod:['oranje','Productie wacht'],tbd:['grijs','Te bepalen']};
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- speelveld ---------- */
+const WERK=['Verwacht','Ontvangen','Gecontroleerd','In productie','Gereed'];
+// Per order een of meer posten, elk met een eigen factuur: de order zelf, een meerwerkpost, een creditnota.
+// Een voldane factuur gaat nooit meer open. De betaalstatus is de optelsom.
+const PRIJS=600, SPUITERPRIJS=120, MEERWERK=150, MINDER=100;
+const eur=n=>'€'+n;
+const open=p=>p.bedrag-p.betaald;   // >0: klant moet betalen, <0: wij moeten terugbetalen
+const pos=()=>s.posten.filter(p=>p.bedrag>0&&!p.wacht&&!p.mw),
+  gefactureerd=()=>!s.posten[0].wacht, credit=()=>s.posten.filter(p=>p.bedrag<0);
+const mwPosten=()=>s.posten.filter(p=>p.mw);
+// Een meerwerkpost die op akkoord wacht houdt de productie van dat deel tegen
+function sync(){ s.meerwerk=mwPosten().some(p=>p.status==='wacht'||p.status==='prijs')?1:0 }
+const openBedrag=()=>pos().reduce((t,p)=>t+Math.max(0,open(p)),0);
+const terugBedrag=()=>credit().reduce((t,p)=>t-open(p),0);
+const betaald=()=>gefactureerd()&&openBedrag()<=0;
+// Betaalstatus per factuur: openstaand of voldaan.
+// Voor ons telt alleen betaald of niet; de tussenstanden van Mollie tonen we niet
+const FS={openstaand:['grijs','Openstaand'],betaald:['groen','Voldaan']};
+const URGENT=['openstaand'];
+// De order toont de factuur die het dringendst is
+function bet(){ if(betaald()) return 'betaald'; const o=pos().filter(p=>open(p)>0).map(p=>p.fstatus); return URGENT.find(x=>o.includes(x))||'openstaand' }
+function postStatus(p){
+  if(p.bedrag<0) return open(p)<0?['oranje','Terug te betalen']:['groen','Teruggestort'];
+  const [c,t]=FS[p.fstatus]; return [c,t+(p.fstatus!=='betaald'&&p.betaald>0?', nog '+eur(open(p)):'')];
+}
+function pad(p){
+  const st=[['Openstaand','openstaand']]; 
+  st.push(['Betaald','betaald']);
+  const i=st.findIndex(x=>x[1]===p.fstatus);
+  return st.map(([t,k],j)=>[t,j<i?'klaar':j===i?(k==='betaald'?'klaar':'nu'):''])
+}
+// Knoppen zijn gebeurtenissen; elke gebeurtenis verschuift de status
+function factuurHtml(p){
+  const i=s.posten.indexOf(p), [c,t]=postStatus(p), k=(act,txt)=>`<button type="button" class="ev" data-fact="${act}" data-f="${i}">${txt}</button>`;
+  const binnen=k('binnen','Betaling binnen');
+  const acties=p.fstatus==='openstaand'?binnen:'';
+  const verloop=pad(p).filter(([,c])=>c).map(([t])=>t).join(' → ');
+  return `<div class="regel"><span>${esc(p===s.posten[0]?'Factuur order':'Factuur '+p.naam.toLowerCase())}</span><span class="tnum">${eur(p.bedrag)}</span><span class="chip ${c}">${t}</span><span class="evs">${acties}</span>
+    </div>`;
+}
+function factuurEvent(p,act){
+  if(act==='terug') return terugbetalen();
+  if(act==='binnen'){ const n=open(p); p.betaald+=n;
+    if(open(p)<=0){ p.fstatus='betaald'; stuur('bet-'+p.naam,p.naam+': factuur van '+eur(p.bedrag)+' betaald','Mollie of de bank meldt betaald'); probeerOphaalmail('betaling binnen') }
+    else stuur('deel-'+p.naam+'-'+p.betaald,p.naam+': '+eur(n)+' ontvangen, nog '+eur(open(p))+' open','overboeking binnen') }
+  teken();
+}
+// Wat de klant ziet: één totaal met de opbouw
+function opbouw(){ return s.posten.filter(p=>!p.mw||p.status==='akkoord').map(p=>p.naam+' '+eur(Math.abs(p.bedrag))+' '+
+  (p.bedrag<0?(open(p)<0?'krijg je terug':'teruggestort'):p.fstatus==='betaald'?'betaald':'nog te betalen')).join(', ') }
+const MELD={kleur:'Kleur onbekend'};
+const VERVOER={klant:'Klant brengt en haalt',spon:'Transport, met de hand geregeld door SpuitwerkOnline'};
+const KLEUR={bekend:'Bekend',later:'Klant geeft later door',voorbeeld:'Kleurvoorbeeld'};
+const SOORT={alleen:'Spuitwerk in de werkplaats',montage:'Montage en transport (demontabele delen)',full:'Full service (ook vaste delen)'};
+const START={opgehaald:0,soort:'alleen',kleurKeuze:'bekend',vast:0,werk:'Verwacht',heen:'klant',terug:'klant',kleur:0,aantal:0,meerwerk:0,schade:0,meegegeven:0,bezorgd:0,uitbetaald:0};
+let s,verstuurd,log;
+
+function afgifteDicht(){
+  sync();
+  const r=[];
+  if(s.werk!=='Gereed') r.push('Uitvoering is nog niet gereed');
+  if(!betaald()) r.push('Nog niet voldaan: '+pos().filter(p=>open(p)>0).map(p=>p.naam.toLowerCase()).join(', '));
+  if(s.schade) r.push('Schademelding staat open');
+  if(s.meerwerk) r.push('Meerwerk wacht op de klant');
+  if(s.aantal) r.push('Afwijking in aantal staat open');
+  if(s.soort==='full'&&!s.vast) r.push('Niet-demontabele delen zijn nog niet afgewerkt');
+  return r;
+}
+// Wat elke partij ziet, afgeleid uit de sporen. Niemand zet dit los.
+function beeld(){
+  sync();
+  if(s.soort!=='alleen'){const k=keuken(); if(k) return k}
+  const betaaldTxt=betaald()?' In het logboek: klant heeft betaald.':'';
+  if(s.meegegeven && s.soort==='alleen' && s.terug==='spon') return {
+    sp:[ 'Afgerond', 'Meegegeven aan het transport. '+(s.uitbetaald?'Jouw vergoeding is uitbetaald.':'Wacht op jouw uitbetaling.'), null],
+    so:[ s.uitbetaald?'Order dicht':'Afgegeven aan transport', (s.uitbetaald?'':'Spuiter uitbetalen. ')+'Bezorgen regel je met de hand.'],
+    kl:[ 'Je spullen zijn onderweg', 'We nemen contact op over de bezorging.']};
+  if(s.meegegeven) return {
+    sp:[ 'Afgerond', s.uitbetaald?'Jouw vergoeding is uitbetaald.':'Wacht op jouw uitbetaling.', null],
+    so:[ s.uitbetaald?'Order dicht':'Afgegeven', s.uitbetaald?'Niets meer te doen.':'Spuiter uitbetalen.'],
+    kl:[ 'Bedankt', 'Met een verzoek om een review.']};
+  if(s.schade) return {
+    sp:['Schade gemeld','Niet meegeven tot SpuitwerkOnline het heeft afgehandeld.','dicht'],
+    so:['Schade afhandelen','Herstel, nieuwe datum, en wie het betaalt.'+(s.werk==='Gereed'&&betaald()?' Pas daarna gaat de ophaalmail.':'')],
+    kl:['Er is iets misgegaan','We lossen het op, een nieuwe datum volgt. Geen ophaalmail.']};
+  if(s.meerwerk) return {
+    sp:['Wacht op akkoord','Wacht op het besluit van de klant. Daarna rond je de controle af.','prod'],
+    so:['Meerwerk voorleggen','Prijs en eventueel een nieuwe opleverdatum naar de klant. De factuur gaat pas na het besluit.'],
+    kl:['Extra werk nodig','Uitleg, foto, prijs en een akkoordknop.']};
+  if(s.aantal) return {
+    sp:['Afwijking gemeld','Wacht op akkoord over het aantal.',null],
+    so:['Aantal wijkt af','Klant vragen of het klopt, prijs aanpassen, eventueel geld terug.'],
+    kl:['We telden er minder','"Klopt dat?" met een knop.']};
+  if(s.kleur && (s.werk==='Verwacht'||s.werk==='Ontvangen')) return {
+    sp:['Kleur nog niet bekend',(s.kleurKeuze==='voorbeeld'?'Bekijk het kleurvoorbeeld en leg de kleur vast. ':'Wacht tot de klant de kleur doorgeeft. ')+'De controle afronden kan nog niet.'+betaaldTxt,'prod'],
+    so:[s.kleurKeuze==='voorbeeld'?'Wacht op kleur van de spuiter':'Klant herinneren aan de kleur',s.kleurKeuze==='voorbeeld'?'De spuiter legt de kleur vast na het kleurvoorbeeld.':'Zonder kleur kan de productie niet starten.'],
+    kl:s.kleurKeuze==='voorbeeld'?['Stuur je kleurvoorbeeld mee','Samen met de spullen.']:['Geef je kleur door','Met een knop om de kleur te kiezen.']};
+  switch(s.werk){
+    case 'Verwacht': return {
+      sp:['Binnenkomst verwacht',(s.heen==='spon'?'SpuitwerkOnline regelt het transport. Je hoort wanneer het komt.':'De klant brengt het, met de dag.')+betaaldTxt,null],
+      so:[s.heen==='spon'?'Transport regelen':'Onderweg naar de spuiter',s.heen==='spon'?'Met de hand: ophalen bij de klant plannen.':''],
+      kl:s.heen==='spon'?['We halen je spullen op','We nemen contact met je op om het ophalen te plannen.']:['Order bevestigd','Waar en wanneer de spullen heen moeten.']};
+    case 'Ontvangen': return {
+      sp:['Controle','Leg de kleur vast, tel de aantallen, maak foto\'s en rond de controle af.',null],
+      so:['Binnen bij de spuiter','Wacht op de controle. Daarna gaat de factuur.'],
+      kl:['Je spullen zijn binnen','Na de controle volgt de factuur.']};
+    case 'Gecontroleerd': return {
+      sp:['Gecontroleerd','Volgende stap: productie starten.',null],
+      so:['Gecontroleerd','Factuur is verstuurd.'],
+      kl:['Gecontroleerd, factuur ontvangen','Betaal vóór het ophalen.']};
+    case 'In productie': return {
+      sp:['In productie','Met de opleverdatum.'+betaaldTxt,null],
+      so:['In productie','Gereed rond de opleverdatum.'],
+      kl:['We zijn aan de slag','Met de verwachte datum.']};
+    case 'Gereed':
+      if(betaald()) return {
+        sp:s.terug==='spon'?['Klaar, wordt opgehaald','Mag mee met het transport dat SpuitwerkOnline regelt.','mee']:['Klaar voor ophalen','Mag mee met de klant.','mee'],
+        so:s.terug==='spon'?['Transport regelen','Met de hand: ophalen bij de spuiter en bezorgen plannen.']:['Klaar voor afgifte','Klant kan ophalen.'],
+        kl:s.terug==='spon'?['Je spullen zijn klaar','We nemen contact met je op om de bezorging te plannen.']:['Haal je spullen op','Adres en openingstijden.']};
+      return {
+        sp:['Wacht op klantbetaling','De klant moet nog betalen.','dicht'],
+        so:['Betaling najagen',pos().filter(p=>open(p)>0).map(p=>p.naam+' '+eur(open(p))+' open').join(', ')+'.'],
+        kl:['Je spullen zijn klaar',opbouw()+'. '+(s.terug==='spon'?'Betaal, dan plannen we de bezorging.':'Betaal om op te halen.')+' Met betaallink.']};
+  }
+}
+// Montage en full service: de spuiter werkt (ook) bij de klant thuis
+function keuken(){
+  const vast=s.soort==='full'?(s.vast?' Niet-demontabele delen zijn afgewerkt.':' Niet-demontabele delen nog afwerken.'):'';
+  if(s.meegegeven) return {
+    sp:['Afgerond','Gemonteerd bij de klant. '+(s.uitbetaald?'Jouw vergoeding is uitbetaald.':'Wacht op jouw uitbetaling.'),null],
+    so:[s.uitbetaald?'Order dicht':'Opgeleverd',s.uitbetaald?'Niets meer te doen.':'Spuiter uitbetalen.'],
+    kl:['Je keuken is klaar','Met een verzoek om een review.']};
+  if(s.schade||s.meerwerk||s.aantal||s.kleur&&s.werk!=='In productie'&&s.werk!=='Gereed') return null;
+  if(s.werk==='Verwacht') return {
+    sp:['Demontage gepland','Hij of zijn monteurs demonteren bij de klant en nemen de demontabele delen mee.',null],
+    so:['Afspraak demontage','Dag afstemmen met klant en spuiter.'],
+    kl:['Afspraak voor demontage','Met de dag, en wat hij vooraf leeg moet halen.']};
+  if(s.werk==='Gecontroleerd') return {
+    sp:['Gecontroleerd','Volgende stap: productie starten.'+vast,null],
+    so:['Gecontroleerd','Factuur is verstuurd.'],
+    kl:['Gecontroleerd, factuur ontvangen','Betaal vóór de montage.']};
+  if(s.werk==='Ontvangen') return {
+    sp:['Controle','Leg de kleur vast, tel de aantallen, maak foto\'s en rond de controle af.'+vast,null],
+    so:['In de werkplaats',s.soort==='full'&&!s.vast?'Afwerken niet-demontabele delen inplannen.':''],
+    kl:['Je demontabele delen zijn mee','Met de verwachte dag voor de montage.']};
+  if(s.werk==='In productie') return {
+    sp:['In productie','Met de opleverdatum.'+vast,null],
+    so:['In productie',s.soort==='full'&&!s.vast?'Afwerken niet-demontabele delen inplannen.':'Montage rond de opleverdatum.'],
+    kl:['We zijn aan de slag',s.soort==='full'&&!s.vast?'En we komen de niet-demontabele delen afwerken.':'Met de verwachte dag voor de montage.']};
+  if(!betaald()) return {
+    sp:['Wacht op klantbetaling','Nog niet monteren.'+vast,'dicht'],
+    so:['Betaling najagen','Pas daarna de montage plannen.'],
+    kl:['Je demontabele delen zijn klaar',opbouw()+'. Betaal, dan plannen we de montage.']};
+  if(s.soort==='full'&&!s.vast) return {
+    sp:['Eerst afwerken','Monteren kan pas als de niet-demontabele delen afgewerkt zijn.','dicht'],
+    so:['Afwerken afronden','Daarna de montage plannen.'],
+    kl:['Eerst de niet-demontabele delen','Daarna komen we monteren.']};
+  return {
+    sp:['Klaar voor montage','Plan de montage bij de klant.','mee'],
+    so:['Montage plannen','Dag afstemmen met klant en spuiter.'],
+    kl:['We komen monteren','Kies een dag.']};
+}
+// Een bericht hangt aan een echte gebeurtenis en gaat maar één keer per order
+function stuur(k,tekst,bron){
+  if(verstuurd.has(k)){log.push({tekst,bron:'niet opnieuw verstuurd, ging al eerder',nee:1});return}
+  verstuurd.add(k);log.push({tekst,bron});
+}
+function intern(tekst,bron){log.push({tekst,bron,intern:1})}
+function probeerOphaalmail(bron){ if(!s.meegegeven && afgifteDicht().length===0) stuur('ophalen',s.soort!=='alleen'?'We komen je keuken monteren, kies een dag':s.terug==='spon'?'Je spullen zijn klaar. We nemen contact op om de bezorging te plannen':'Haal je spullen op',bron) }
+
+function zetWerk(v){
+  if(s.meegegeven||s.werk===v) return;
+  if(v==='Gecontroleerd'&&s.kleur){intern('Controle kan niet worden afgerond','kleur nog onbekend');teken();return}
+  if(v==='Gecontroleerd'&&mwPosten().some(p=>p.status==='prijs'||p.status==='wacht')){intern('Controle kan niet worden afgerond','meerwerk wacht op besluit');teken();return}
+  s.werk=v;
+  if(v==='Ontvangen') stuur('ontvangen',(s.soort!=='alleen'?'Je demontabele delen zijn mee naar de werkplaats':'Je spullen zijn binnen')+'. Na de controle volgt de factuur','spuiter bevestigt ontvangst');
+  if(v==='Gecontroleerd'){ s.posten[0].wacht=0; s.posten[0].bedrag=PRIJS+mwPosten().filter(p=>p.status==='akkoord').reduce((t,p)=>t+p.bedrag,0); stuur('factuur','Controle klaar. Hier is je factuur van '+eur(s.posten[0].bedrag)+', te betalen vóór '+(s.soort!=='alleen'?'de montage':'het ophalen'),'spuiter rondt de controle af') }
+  if(v==='Gereed'){ if(!betaald()) stuur('betaalverzoek',s.soort!=='alleen'?'Je demontabele delen zijn klaar, betaal dan plannen we de montage':'Je spullen zijn klaar, betaal om op te halen','spuiter meldt gereed'); probeerOphaalmail('spuiter meldt gereed') }
+  teken();
+}
+function meldMeerwerk(){
+  if(s.meegegeven) return;
+  const naam='Meerwerk '+(mwPosten().length+1);
+  s.posten.push({naam,bedrag:MEERWERK,betaald:0,mw:1,status:'prijs'});
+  intern(naam+' gemeld door de spuiter: '+eur(SPUITERPRIJS),'met foto; dat deel wacht, de rest loopt door'); teken();
+}
+// SpuitwerkOnline zet de klantprijs (spuiterprijs met opslag) en stuurt pas dan het voorstel
+function mwPrijs(p){ p.status='wacht';
+  stuur('voorstel-'+p.naam,'Bij de controle zagen we een afwijking ('+eur(MEERWERK)+'). Ga je akkoord?','SpuitwerkOnline zet de klantprijs'); teken() }
+function mwAkkoord(p){ p.status='akkoord';
+  stuur('akkoord-'+p.naam,'Bedankt voor je akkoord. Het meerwerk ('+eur(p.bedrag)+') komt op je factuur','klant klikt op akkoord');
+  intern('Spuiter kan de controle afronden','zijn vergoeding gaat omhoog met zijn opgegeven prijs'); teken() }
+function mwAfwijzen(p){ p.status='afgewezen';
+  stuur('afgewezen-'+p.naam,'Duidelijk, we doen het zonder dit extra werk','klant wijst af');
+  intern('Spuiter voert dat deel niet uit','kantoor laat weten wat er wel gebeurt'); probeerOphaalmail('meerwerk afgewezen'); teken() }
+function terugbetalen(){
+  const c=credit().filter(p=>open(p)<0);
+  if(!c.length){intern('Niets terug te betalen','er staat geen creditnota open');teken();return}
+  c.forEach(p=>{ stuur('terug-'+p.naam,'We hebben '+eur(-open(p))+' teruggestort','SpuitwerkOnline betaalt terug'); p.betaald=p.bedrag }); teken();
+}
+function zetMelding(k){
+  if(s.meegegeven) return;
+  s[k]=s[k]?0:1;
+  if(s[k]){
+    if(k==='kleur') stuur('kleur','Geef je kleur nog door','kleur onbekend');
+    if(k==='aantal') stuur('aantal','We telden er minder, klopt dat?','spuiter meldt aantal');
+    if(k==='schade') intern('Schade naar SpuitwerkOnline','klant hoort het pas als kantoor heeft gekeken');
+  } else {
+    if(k==='aantal'){ s.posten.push({naam:'Creditnota minder delen',bedrag:-MINDER,betaald:0});
+      stuur('credit','Je krijgt een creditnota van '+eur(MINDER),'klant bevestigt het aantal');
+      intern('Creditnota terugbetalen','houdt de afgifte niet tegen') }
+    if(k==='kleur') intern('Kleur vastgelegd','productie mag starten');
+    probeerOphaalmail(MELD[k].toLowerCase()+' opgelost');
+  }
+  teken();
+}
+function meegeven(){
+  if(s.meegegeven) return;
+  const r=afgifteDicht();
+  if(r.length) intern((s.soort!=='alleen'?'Monteren':'Meegeven')+' geweigerd bij de klik',r.join(', ').toLowerCase());
+  else if(s.soort!=='alleen'){ s.meegegeven=1; stuur('bedankt','Je keuken is klaar, bedankt','spuiter monteert bij de klant') }
+  else if(s.terug==='spon'){ s.meegegeven=1; stuur('onderweg','Je spullen zijn opgehaald bij de spuiter. We nemen contact op over de bezorging','spuiter geeft mee aan het transport') }
+  else { s.meegegeven=1; stuur('bedankt','Bedankt, je spullen zijn mee','spuiter geeft mee aan de klant') }
+  teken();
+}
+function bezorgen(){
+  if(s.soort!=='alleen'||s.terug!=='spon'){intern('Geen bezorging','de klant haalt zelf op');teken();return}
+  if(!s.meegegeven){intern('Bezorgen kan nog niet','de spuiter heeft het nog niet meegegeven');teken();return}
+  if(s.bezorgd) return; s.bezorgd=1; stuur('bedankt','Bedankt, je spullen zijn bezorgd','SpuitwerkOnline bezorgt'); teken();
+}
+// Halen en brengen horen bij elkaar: het is altijd allebei de klant of allebei SpuitwerkOnline
+// Kleur ligt vast bij de bestelling; is hij niet bekend, dan staat de melding er vanaf het begin op
+function zetKleur(v){ if(s.meegegeven||s.werk!=='Verwacht'||s.kleurKeuze===v) return; s.kleurKeuze=v; s.kleur=v==='bekend'?0:1;
+  if(v==='later') stuur('kleur-later','Geef je kleur nog door','klant koos: kleur later doorgeven');
+  if(v==='voorbeeld') stuur('kleur-voorbeeld','Stuur je kleurvoorbeeld mee met je spullen','klant koos: kleurvoorbeeld');
+  teken() }
+function zetVervoer(v){ if(s.meegegeven||s.soort!=='alleen'||s.terug===v) return; s.heen=v; s.terug=v; teken() }
+function zetSoort(v){ if(s.meegegeven||s.soort===v) return; s.soort=v; if(v!=='alleen'){s.heen='klant';s.terug='klant'} if(v!=='full') s.vast=0; teken() }
+function schilder(){ if(s.meegegeven||s.soort!=='full') return; s.vast=s.vast?0:1;
+  if(s.vast){ intern('Niet-demontabele delen afgewerkt','spuiter meldt het vanaf de locatie'); probeerOphaalmail('niet-demontabele delen afgewerkt') } teken() }
+function uitbetalen(){ if(!s.meegegeven){intern('Uitbetalen kan nog niet','eerst meegeven');teken();return} s.uitbetaald=1; teken() }
+
+function knop(el,tekst,klik){const b=document.createElement('button');b.type='button';b.textContent=tekst;b.addEventListener('click',klik);el.appendChild(b);return b}
+const order=()=>s.posten[0];
+const kSoort=Object.entries(SOORT).map(([v,t])=>[v,knop(document.getElementById('soort'),t,()=>{bewaar();zetSoort(v)})]);
+const kKleur=Object.entries(KLEUR).map(([v,t])=>[v,knop(document.getElementById('kleurkeuze'),t,()=>{bewaar();zetKleur(v)})]);
+const kVervoer=Object.entries(VERVOER).map(([v,t])=>[v,knop(document.getElementById('vervoer'),t,()=>{bewaar();zetVervoer(v)})]);
+// Bij montage en full service ligt het vervoer vast bij de spuiter
+const kSpuiterVervoer=knop(document.getElementById('vervoer'),'Spuiter haalt en brengt',()=>{});
+
+// Stap terug: momentopname vóór elke gebeurtenis
+let hist=[];
+const bewaar=()=>hist.push(JSON.stringify({s,v:[...verstuurd],log}));
+document.getElementById('stapterug').addEventListener('click',()=>{const h=hist.pop();if(!h)return;const o=JSON.parse(h);s=o.s;verstuurd=new Set(o.v);log=o.log;teken()});
+
+// Alles wat nu kan gebeuren, per wie het doet
+function gebeurtenissen(){
+  const E=[], add=(wie,tekst,doe,hint,uit)=>E.push({wie,tekst,doe,hint,uit}), keuk=s.soort!=='alleen', voor=s.werk==='Verwacht';
+  if(!s.meegegeven){
+    if(s.werk==='Verwacht') add('Spuiter',s.soort==='full'?'Bezoek 1: demonteert de demontabele delen en behandelt de rest voor':keuk?'Demonteert de demontabele delen en neemt ze mee':'Bevestigt ontvangst',()=>zetWerk('Ontvangen'));
+    if(s.werk==='Ontvangen') add('Spuiter','Rondt de controle af',()=>zetWerk('Gecontroleerd'),'kleur, aantallen en foto\'s',s.kleur?'Kleur nog onbekend':mwPosten().some(p=>p.status==='prijs'||p.status==='wacht')?'Meerwerk wacht op besluit van de klant':'');
+    if(s.werk==='Gecontroleerd') add('Spuiter','Start de productie',()=>zetWerk('In productie'));
+    if(s.werk==='In productie') add('Spuiter','Meldt gereed',()=>zetWerk('Gereed'));
+    if(s.werk==='Gereed') add('Spuiter',s.soort==='full'?'Bezoek 3: plaatst de demontabele delen terug':keuk?'Plaatst de demontabele delen terug':s.terug==='spon'?'Geeft mee aan het transport':'Geeft mee aan de klant',meegeven,'',afgifteDicht().join(' · '));
+    if(s.soort==='full'&&!s.vast&&!voor) add('Spuiter','Bezoek 2: werkt de niet-demontabele delen af',schilder);
+    if(!voor) add('Spuiter','Meldt een afwijking',meldMeerwerk,'afwerking, specificaties of overig · '+eur(SPUITERPRIJS),s.werk==='Ontvangen'?'':'Alleen tijdens de controle');
+    mwPosten().filter(p=>p.status==='prijs').forEach(p=>add('SpuitwerkOnline','Zet de klantprijs voor '+p.naam.toLowerCase(),()=>mwPrijs(p),eur(SPUITERPRIJS)+' × 1,25 = '+eur(MEERWERK)));
+    mwPosten().filter(p=>p.status==='wacht').forEach(p=>{add('Klant','Gaat akkoord met '+p.naam.toLowerCase(),()=>mwAkkoord(p));add('Klant','Wijst '+p.naam.toLowerCase()+' af',()=>mwAfwijzen(p))});
+    if(s.kleur&&s.kleurKeuze==='later') add('Klant','Geeft de kleur door',()=>zetMelding('kleur'));
+    if(s.kleur&&s.kleurKeuze==='voorbeeld'&&!voor) add('Spuiter','Bekijkt het kleurvoorbeeld en legt de kleur vast',()=>zetMelding('kleur'));
+  }
+  pos().filter(p=>open(p)>0).forEach(p=>{const nm=p===order()?'de order':p.naam.toLowerCase();
+    add('Mollie of bank','Factuur '+nm+' betaald',()=>factuurEvent(p,'binnen'),eur(open(p)));
+  });
+  if(s.meegegeven&&!s.uitbetaald) add('SpuitwerkOnline','Betaalt de spuiter uit',uitbetalen);
+  return E;
+}
+let huidig=[];
+document.getElementById('ev').addEventListener('click',e=>{const b=e.target.closest('button[data-e]');if(!b)return;bewaar();huidig[+b.dataset.e].doe()});
+
+function paneel(id,[kop,txt]){const el=document.getElementById(id);el.querySelector('.groot').textContent=kop;const t=el.querySelector('.txt');t.textContent=txt;t.hidden=!txt}
+const VINK='<svg class="vinkje" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2L9.5 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const chip=(c,t)=>`<span class="chip ${c}">${esc(t)}</span>`;
+function teken(){
+  const keuk=s.soort!=='alleen';
+  kSoort.forEach(([v,b])=>{b.setAttribute('aria-pressed',s.soort===v);b.disabled=!!s.meegegeven});
+  kKleur.forEach(([v,b])=>{b.setAttribute('aria-pressed',s.kleurKeuze===v);b.disabled=!!s.meegegeven||s.werk!=='Verwacht'});
+  kVervoer.forEach(([v,b])=>{b.setAttribute('aria-pressed',s.soort==='alleen'&&s.terug===v);b.disabled=!!s.meegegeven;b.hidden=keuk});
+  kSpuiterVervoer.hidden=!keuk; kSpuiterVervoer.setAttribute('aria-pressed',true); kSpuiterVervoer.disabled=true;
+  document.getElementById('stapterug').disabled=!hist.length;
+
+  // links: gebeurtenissen
+  huidig=gebeurtenissen();
+  const GROEP=['Spuiter','Klant','SpuitwerkOnline','Mollie of bank'];
+  document.getElementById('ev').innerHTML=GROEP.map(g=>{const l=huidig.map((e,i)=>[e,i]).filter(([e])=>e.wie===g);
+    return l.length?`<div class="ev-groep"><h5>${g}</h5><div class="evs">${l.map(([e,i])=>`<button type="button" class="ev" data-e="${i}"${e.uit?` disabled title="${esc(e.uit)}"`:''}>${esc(e.tekst)}${e.uit?` <small>${esc(e.uit)}</small>`:e.hint?` <small>${esc(e.hint)}</small>`:''}</button>`).join('')}</div></div>`:''}).join('')
+    ||'<div class="noot">Niets meer te doen. Deze order is klaar.</div>';
+
+  // rechts: de stand
+  sync();
+  const r=afgifteDicht(), mee=keuk?'monteren':'meegeven';
+  const afgifte=s.meegegeven?chip('grijs',keuk?'Gemonteerd':'Meegegeven')
+    :s.werk!=='Gereed'?chip('grijs','Nog niet gereed')
+    :r.length?chip('rood','Niet '+mee)+`<span class="waarom">${esc(r.join(' · '))}</span>`:chip('groen','Mag '+mee);
+  const STAP=keuk?['Demontage gepland','Gedemonteerd','Gecontroleerd','In productie','Gereed','Gemonteerd']:['Verwacht','Ontvangen','Gecontroleerd','In productie','Gereed','Meegegeven'];
+  const ix=s.meegegeven?5:WERK.indexOf(s.werk);
+  const voortgang=`<span class="voortgang">${STAP.map((t,i)=>`<span class="${i<ix?'gedaan':i===ix?'nu':''}">${i<ix?VINK:''}${t}</span>`).join('<span class="sep" aria-hidden="true"></span>')}</span>`;
+  const MWS={prijs:['oranje','Wacht op klantprijs'],wacht:['oranje','Wacht op akkoord'],akkoord:['groen','Akkoord, komt op de factuur'],afgewezen:['rood','Afgewezen, vervalt']};
+  const factuur=p=>{const [c,t]=postStatus(p);return `<span class="fr"><span class="naam">${esc(p===order()?'Order':p.naam)}</span><span class="tnum">${p.bedrag<0?'−':''}${eur(Math.abs(p.bedrag))}</span>${chip(c,t)}</span>`};
+  const open_=Object.entries(MELD).filter(([k])=>s[k]).map(([,t])=>chip('rood',t));
+  const rij=(naam,inhoud,cls='')=>`<div class="bord-rij ${cls}"><span class="bord-naam">${naam}</span><span class="bord-waarde">${inhoud}</span></div>`;
+  const [bc,bt]=FS[bet()];
+  document.getElementById('bord').innerHTML=
+     rij(keuk?'Montage':'Afgifte',afgifte,'hoofd')
+    +rij('Uitvoering',voortgang)
+    +rij('Betaling',gefactureerd()?chip(bc,bt)+[...pos(),...credit()].map(factuur).join(''):chip('grijs','Nog geen factuur')+'<span class="waarom">De factuur gaat na de controle</span>')
+    +rij('Meerwerk',mwPosten().length?mwPosten().map(p=>`<span class="fr"><span class="naam">${esc(p.naam)}</span><span class="tnum">${eur(p.bedrag)}</span>${chip(...MWS[p.status])}</span>`).join(''):'<span class="noot" style="margin:0">Geen</span>')
+    +rij('Meldingen',open_.length?`<span class="fr">${open_.join('')}</span>`:'<span class="noot" style="margin:0">Geen open meldingen</span>')
+    +(s.soort==='full'?rij('Vaste delen',chip(s.vast?'groen':'oranje',s.vast?'Afgewerkt':'Nog te doen')):'')
+    +rij('Uitbetaling',chip(s.uitbetaald?'groen':s.meegegeven?'oranje':'grijs',s.uitbetaald?'Uitbetaald':s.meegegeven?'Te betalen aan spuiter':'Na afgifte'));
+
+  // onder: drie kanten en berichten
+  const v=beeld(); paneel('p-sp',v.sp); paneel('p-so',v.so); paneel('p-kl',v.kl);
+  const ul=document.getElementById('p-mail');
+  ul.innerHTML=log.length?'':'<li><span class="leeg">Nog niets verstuurd.</span></li>';
+  log.slice().reverse().forEach(m=>{const li=document.createElement('li');
+    const [cls,lbl]=m.nee?['nee','Niet verstuurd']:m.intern?['intern','Intern']:['mail','Mail klant'];
+    li.innerHTML=`<span class="tag ${cls}">${lbl}</span><span>${esc(m.tekst)}</span><span class="bron">${esc(m.bron)}</span>`;ul.appendChild(li)});
+}
+function laad(stand,titel){
+  const {betaling,mwPost,credit:cr,...rest}=stand; s={...START,...rest};
+  if(s.kleur&&s.kleurKeuze==='bekend') s.kleurKeuze='later';
+  s.posten=[{naam:'Order',bedrag:PRIJS,betaald:betaling==='Betaald'?PRIJS:0,fstatus:betaling==='Betaald'?'betaald':'openstaand',wacht:(betaling||WERK.indexOf(s.werk)>=2)?0:1}];
+  if(mwPost) s.posten.push({naam:'Meerwerk 1',bedrag:mwPost,betaald:0,mw:1,status:'akkoord',fstatus:'openstaand'});
+  if(rest.meerwerk) s.posten.push({naam:'Meerwerk 1',bedrag:MEERWERK,betaald:0,mw:1,status:'wacht'});
+  if(cr) s.posten.push({naam:'Creditnota minder delen',bedrag:-cr,betaald:0});
+  verstuurd=new Set();log=[];hist=[];
+  // Alleen tonen als je vanuit een situatie in het overzicht begint
+  const vanuit=titel&&titel!=='Nieuwe order'; document.getElementById('p-titel').textContent=vanuit?titel:''; document.getElementById('p-bron').hidden=!vanuit;
+  teken();
+}
+document.getElementById('opnieuw').addEventListener('click',()=>laad({},'Nieuwe order'));
+laad({},'Nieuwe order');
+
+/* ---------- overzicht ---------- */
+let h='<div class="kop-rij"><div>Situatie</div><div>Spuiter ziet</div><div>SpuitwerkOnline ziet</div><div>Klant ziet en krijgt</div></div>';
+let n=0,nieuw=0;const standen=[];
+for(const r of R){
+  if(Array.isArray(r)){h+=`<div class="fase">${esc(r[0])}</div>`;continue}
+  n++; if(r.nieuw) nieuw++;
+  const c=r.a?`<span class="chip ${CHIP[r.a][0]}">${CHIP[r.a][1]}</span>`:'';
+  const tag=r.nieuw?'<span class="chip nieuw">Nieuw</span>':'<span class="chip grijs">Zit in dashboard</span>';
+  const knopHtml=r.s?`<button type="button" class="actie klein-knop" data-i="${standen.push([r.s,r.t])-1}">Zet in het speelveld</button>`:'';
+  const cel=(lbl,[kop,txt],extra='')=>`<div><span class="lbl">${lbl}</span><span class="scherm">${esc(kop)}</span>${esc(txt)}${extra}</div>`;
+  h+=`<div class="sit">
+    <div><div class="titel">${esc(r.t)}</div><div class="feit">Uitvoering: ${esc(r.w)} · Betaling: ${esc(r.b)} · Melding: ${esc(r.m)}</div><div class="chips">${tag}</div>${knopHtml}</div>
+    ${cel('Spuiter ziet',r.sp,c?`<div class="chips">${c}</div>`:'')}
+    ${cel('SpuitwerkOnline ziet',r.so)}
+    ${cel('Klant ziet en krijgt',r.kl,r.mail?`<span class="mail">Mail: ${esc(r.mail)}</span>`:'<span class="mail geen">Geen automatisch bericht</span>')}
+  </div>`;
+}
+const ov=document.getElementById('overzicht');
+ov.innerHTML=h;
+ov.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const [st,t]=standen[b.dataset.i];
+  laad(st,t);document.getElementById('speel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})});
+document.getElementById('telling').innerHTML=`<b class="tnum">${n}</b> situaties. <b class="tnum">${n-nieuw}</b> zitten al in het dashboard, <b class="tnum">${nieuw}</b> zijn nieuw.`;
+</script>
+
+</body>
+</html>
